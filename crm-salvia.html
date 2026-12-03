@@ -366,7 +366,7 @@ tr:hover td{background:#f8fdf8;}
           </div>
           <div onclick="verDetalheCard('venc')" style="background:#fff;border:1px solid #f09595;border-radius:12px;padding:16px;position:relative;overflow:hidden;cursor:pointer;transition:box-shadow .12s;" onmouseover="this.style.boxShadow='var(--shadow)'" onmouseout="this.style.boxShadow='none'">
             <div style="position:absolute;top:0;left:0;width:4px;height:100%;background:#e24b4a;border-radius:12px 0 0 12px;"></div>
-            <div style="font-size:11px;color:#888;font-weight:600;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;padding-left:8px;">Vencendo 30d</div>
+            <div style="font-size:11px;color:#888;font-weight:600;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;padding-left:8px;">Vencendo 60d</div>
             <div style="font-size:28px;font-weight:700;color:#a32d2d;padding-left:8px;" id="m-venc">0</div>
             <div style="font-size:10px;color:#aaa;padding-left:8px;margin-top:2px;">renovações urgentes · ver lista</div>
           </div>
@@ -374,7 +374,7 @@ tr:hover td{background:#f8fdf8;}
 
         <!-- Alerta vencimentos -->
         <div class="alert-banner" id="alert-banner">
-          <div class="alert-title"><i class="ti ti-bell"></i> Contratos vencendo em até 30 dias — ação necessária!</div>
+          <div class="alert-title"><i class="ti ti-bell"></i> Renovações nos próximos 60 dias — ação necessária!</div>
           <div id="alert-list"></div>
         </div>
 
@@ -1019,7 +1019,7 @@ function startListeners(){
 
   db.collection('faturamentos').onSnapshot(snap=>{
     faturamentos=ordCriado(snap.docs.map(d=>({id:d.id,...d.data()})));
-    renderFat();updateCounts();renderDashLembretes();renderRenov();
+    renderFat();updateCounts();renderDash();renderRenov();
   });
 
   db.collection('historico').onSnapshot(snap=>{
@@ -1138,7 +1138,7 @@ function goPanel(id,el){
 
 // ── CONTAGENS ───────────────────────────────────────────
 function updateCounts(){
-  const venc=clientes.filter(c=>dias(c.venc)<=30&&dias(c.venc)>0).length;
+  const venc=faturamentos.filter(f=>dias(f.renov)<=60&&dias(f.renov)>0).length;
   const aEnv=faturamentos.filter(f=>f.status==='A enviar').length;
   document.getElementById('nc-cli').textContent=clientes.length;
   document.getElementById('nc-prosp').textContent=prospeccoes.length;
@@ -1253,7 +1253,7 @@ function renderRespBars(){
 function renderRenovLista(){
   const el=document.getElementById('renov-lista');
   if(!el)return;
-  const prox=clientes.filter(c=>c.venc&&dias(c.venc)<=60&&dias(c.venc)>0).sort((a,b)=>dias(a.venc)-dias(b.venc)).slice(0,5);
+  const prox=faturamentos.filter(f=>f.renov&&dias(f.renov)<=60&&dias(f.renov)>0).sort((a,b)=>dias(a.renov)-dias(b.renov)).slice(0,5).map(f=>({empresa:f.empresa,operadora:f.operadora||'—',produto:f.ramo||'—',venc:f.renov}));
   if(!prox.length){el.innerHTML='<div style="font-size:12px;color:#aaa;text-align:center;padding:16px;">Nenhuma renovação nos próximos 60 dias.</div>';return;}
   el.innerHTML=prox.map(c=>{
     const d=dias(c.venc);
@@ -1280,8 +1280,8 @@ function verDetalheCard(tipo){
   else if(tipo==='prosp'){titulo='Prospecções em andamento';lista=prospeccoes;}
   else if(tipo==='neg'){titulo='Em negociação';lista=clientes.filter(c=>c.etapa==='Em negociação'||c.etapa==='Proposta enviada');}
   else if(tipo==='venc'){
-    titulo='Contratos vencendo em 30 dias';
-    const lst=faturamentos.filter(f=>dias(f.renov)<=30&&dias(f.renov)>0).sort((a,b)=>dias(a.renov)-dias(b.renov));
+    titulo='Contratos vencendo em 60 dias';
+    const lst=faturamentos.filter(f=>dias(f.renov)<=60&&dias(f.renov)>0).sort((a,b)=>dias(a.renov)-dias(b.renov));
     document.getElementById('card-title').textContent=`${titulo} (${lst.length})`;
     document.getElementById('card-body').innerHTML=lst.length?
       '<div class="tbl-wrap"><table><thead><tr><th>Empresa</th><th>Login</th><th>Ramo</th><th>Operadora</th><th>Renovação</th><th>Dias</th></tr></thead><tbody>'+
@@ -1320,7 +1320,7 @@ function renderDash(){
   document.getElementById('m-ativ').textContent=clientes.filter(c=>c.etapa==='Fechado'||c.etapa==='Em renovação').length;
   document.getElementById('m-prosp').textContent=prospeccoes.length;
   document.getElementById('m-neg').textContent=clientes.filter(c=>c.etapa==='Em negociação'||c.etapa==='Proposta enviada').length;
-  const venc=faturamentos.filter(f=>dias(f.renov)<=30&&dias(f.renov)>0);
+  const venc=faturamentos.filter(f=>dias(f.renov)<=60&&dias(f.renov)>0);
   document.getElementById('m-venc').textContent=venc.length;
   const ab=document.getElementById('alert-banner');
   const al=document.getElementById('alert-list');
